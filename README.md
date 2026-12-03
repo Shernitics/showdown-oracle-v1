@@ -12,23 +12,35 @@ Training works and results are below. They come from the training battles.
 - Teams come from a pool of 582 Regulation I teams, so the agent can't just learn one matchup.
 
 ## Results
-| Opponent               | Win rate      |
-|------------------------|---------------|
-| RandomPlayer           | 91.4% ± 2.5%  |
-| MaxBasePowerPlayer     | 53.4% ± 4.4%  |
-| SimpleHeuristicsPlayer | 43.8% ± 4.3%  |
+All results come from one 23.5M step training run. The agent was still sampling its actions during these battles, hence these are training numbers and not its best case.
 
-Win rate over the last 500 training battles per opponent at ~23.5M steps. ± is a 95% confidence interval.
-The agent was still sampling actions during these battles, so these are training numbers, not best case.
+| Opponent               | First 500 battles | Last 500 battles | Last 3M steps |
+|------------------------|-------------------|------------------|---------------|
+| RandomPlayer           | 51%               | 95%              | ~92%          |
+| MaxBasePowerPlayer     | 5%                | 55%              | ~54%          |
+| SimpleHeuristicsPlayer | 3%                | 46%              | ~44%          |
 
-Beating `RandomPlayer` mostly shows the agent works. `SimpleHeuristicsPlayer` is the meaningful result and the agent still loses slightly more than it wins against it.
+Beating `RandomPlayer` mostly shows the agent works. Against the two stronger opponents the final agent is roughly evenly matched, not clearly ahead.
+
+### Findings
+- **It learned fast and then levelled off.** Almost all of the improvement happened within the first 0.15M steps. Against `RandomPlayer` the win rate jumped from about 73% to over 90%, and against the other two it climbed from about 18% and 12% to roughly 50% and 40%. After that the lines stay flat.
+- **It did not clearly learn type matchups.** Super effective attacks stayed around 15-18% and attacks with no effect around 6% for all 23.5M steps. Only a small drop in no-effect attacks against `RandomPlayer` (about 6.2% to 5.5%) hints at improvement.
+- **It uses Tera in most battles.** By 1M steps it used Tera in about 97-98% of battles, usually on turn 1 to 2. Later this fell to about 84-87%, which could mean it became more selective.
+- **It still hits its own partner sometimes.** Friendly fire was 2-4% of attacks early on and fell under 1.5% around 1M steps. However, it crept back up to about 1-2.5%, hence the agent reduced it but never fully stopped.
+- **Battle length barely changed.** Battles last about 6.5 turns against `RandomPlayer` and 5.5 against the other two, apart from a small early drop (about 7.5 to 6.3 turns against `RandomPlayer`).
 
 ## Limitations
 - The agent is tested against the same three bots it trains against, and on the same team pool.
 - Scripted bots are not human players. These numbers say nothing about ladder play.
 - Reward weights in `oracle/config.py` were picked by hand, not tuned.
 - The two active Pokémon pick their actions independently, so the agent can't coordinate them well.
+- The observation gives move types and Pokémon types separately, so the agent has to learn how they interact by itself. It did not clearly learn this (see Findings).
 - Windows only (`run.py` uses `taskkill`).
+
+Besides that, some teams cause problems in poke-env, so they were handled as follows:
+- **Dondozo + Tatsugiri (Commander):** when Tatsugiri uses Commander, it occupies its slot but can neither act nor switch. `MaxBasePowerPlayer` orders a switch anyway, Showdown rejects it and the turn never advances. Hence the 9 teams with this pair were removed.
+- **Zacian:** poke-env keeps only the first 4 moves, but a Crowned Zacian or Zamazenta with Iron Head ends up tracking 5, so the real move falls off. The 78 teams with this set were removed. Since Behemoth Blade is effectively mandatory on Zacian, this removes every Zacian team from the pool.
+- **Ditto:** Ditto teams are still in the pool and cause occasional hangs. If the foe has not revealed any moves yet, Ditto ends up with an empty moveset, and paired with a forced switch no legal action exists. `oracle/train/stats.py` cuts these battles off so the worker can carry on.
 
 ## Setup
 Needs Python 3.12 and Node.js.
@@ -55,6 +67,7 @@ Settings are in `oracle/config.py`. Before a new run, set:
 - `RUN_NAME`: the model and battle log are saved to `runs/<RUN_NAME>/`.
   A new name starts from scratch, and an existing name continues that run.
 - `TARGET_TIMESTEPS`: training stops at this many steps. `None` trains forever.
+  The default is 5M, however the results above used about 23.5M steps, so set it higher to reproduce them.
 
 Then run:
 ```
