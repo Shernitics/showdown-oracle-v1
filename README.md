@@ -12,7 +12,9 @@ Training works and results are below. They come from the training battles.
 - Teams come from a pool of 582 Regulation I teams, so the agent can't just learn one matchup.
 
 ## Results
-All results come from one 23.5M step training run. The agent was still sampling its actions during these battles, hence these are training numbers and not its best case.
+All results come from one 23.5M step training run. The agent was still sampling its actions during these battles, hence these are training numbers and not its best case. Graphs by Brandon Wong.
+
+![Learning curve: win rate vs training steps](docs/learning_curve.png)
 
 | Opponent               | First 500 battles | Last 500 battles | Last 3M steps |
 |------------------------|-------------------|------------------|---------------|
@@ -20,14 +22,43 @@ All results come from one 23.5M step training run. The agent was still sampling 
 | MaxBasePowerPlayer     | 5%                | 55%              | ~54%          |
 | SimpleHeuristicsPlayer | 3%                | 46%              | ~44%          |
 
+![Before vs after training: win rate per opponent](docs/before_after.png)
+
 Beating `RandomPlayer` mostly shows the agent works. Against the two stronger opponents the final agent is roughly evenly matched, not clearly ahead.
 
 ### Findings
 - **It learned fast and then levelled off.** Almost all of the improvement happened within the first 0.15M steps. Against `RandomPlayer` the win rate jumped from about 73% to over 90%, and against the other two it climbed from about 18% and 12% to roughly 50% and 40%. After that the lines stay flat.
 - **It did not clearly learn type matchups.** Super effective attacks stayed around 15-18% and attacks with no effect around 6% for all 23.5M steps. Only a small drop in no-effect attacks against `RandomPlayer` (about 6.2% to 5.5%) hints at improvement.
-- **It uses Tera in most battles.** By 1M steps it used Tera in about 97-98% of battles, usually on turn 1 to 2. Later this fell to about 84-87%, which could mean it became more selective.
-- **It still hits its own partner sometimes.** Friendly fire was 2-4% of attacks early on and fell under 1.5% around 1M steps. However, it crept back up to about 1-2.5%, hence the agent reduced it but never fully stopped.
+- **It uses Tera in most battles.** By 1M steps it used Tera in about 97-98% of battles, almost always on turn 1. Later this fell to about 84-89%, and it waited longer before using it (about turn 1.5 to 1.9). This could mean it became more selective.
+- **It still hits its own partner sometimes.** Friendly fire was 2-4% of attacks early on and fell under 1.5% around 1M steps. However, it crept back up to about 1% against `RandomPlayer` and 2-2.7% against the other two, hence the agent reduced it but never fully stopped.
 - **Battle length barely changed.** Battles last about 6.5 turns against `RandomPlayer` and 5.5 against the other two, apart from a small early drop (about 7.5 to 6.3 turns against `RandomPlayer`).
+
+<details>
+<summary>More graphs</summary>
+
+The first 2M steps with finer bins, where almost all of the learning happens.
+
+![Learning curve, first 2M training steps](docs/learning_curve_first_2m.png)
+
+Super effective and no-effect attacks with the y-axis starting at 0. The zoomed version makes the wiggles look larger than they really are.
+
+![Type effectiveness over training](docs/type_effectiveness.webp)
+
+![Type effectiveness over training, zoomed](docs/type_effectiveness_zoomed.webp)
+
+How often and when the agent terastallizes.
+
+![Terastallization over training](docs/terastallization.webp)
+
+Attacks that hit the agent's own partner.
+
+![Friendly fire over training](docs/friendly_fire.png)
+
+Average turns per battle.
+
+![Battle length over training](docs/battle_length.png)
+
+</details>
 
 ## Limitations
 - The agent is tested against the same three bots it trains against, and on the same team pool.
@@ -116,6 +147,7 @@ Python · PyTorch · Stable-Baselines3 / sb3-contrib · poke-env · Pokémon Sho
   player, event, placement, date and original pokepaste. The pastes were converted to
   Showdown's export format with nicknames removed. These teams belong to their creators
   and are not covered by this repository's license.
+- **Graphs:** Brandon Wong.
 - **[Pokémon Showdown](https://github.com/smogon/pokemon-showdown)** (MIT): battle simulator.
 - **[poke-env](https://github.com/hsahovic/poke-env)** (MIT): Python interface to Showdown.
 - **[Stable-Baselines3](https://github.com/DLR-RM/stable-baselines3) / sb3-contrib** (MIT): MaskablePPO.
