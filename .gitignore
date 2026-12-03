@@ -3,9 +3,7 @@
 .idea/
 .venv/
 
-model/
+runs/
 *.zip
 
 .poke_env_stats_cache/
-
-*/logs
