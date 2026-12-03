@@ -7,8 +7,8 @@ Each Pokémon has 4 move slots; encode/state.py calls this for every slot on all
 import numpy as np
 from poke_env.battle import Move
 
-from encode.vocab import *
-from encode.helpers import normalize
+from oracle.encode.vocab import *
+from oracle.encode.helpers import normalize
 
 MOVE_FEATURES_CONT = 92
 MOVE_FEATURES_CAT = 1

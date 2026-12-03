@@ -6,8 +6,8 @@ Encode a Pokémon. Its species data, current stats and HP, tera, status and vola
 import numpy as np
 from poke_env.battle import Pokemon
 
-from encode.vocab import *
-from encode.helpers import normalize
+from oracle.encode.vocab import *
+from oracle.encode.helpers import normalize
 
 # cont - continuous features (float32); cat - categorical features (int64)
 POKEMON_FEATURES_CONT = 110

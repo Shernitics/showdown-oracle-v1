@@ -6,8 +6,8 @@ Encodes the battle state. Everything that belongs to the field or the side rathe
 import numpy as np
 from poke_env.battle import DoubleBattle
 
-from encode.vocab import *
-from encode.helpers import normalize
+from oracle.encode.vocab import *
+from oracle.encode.helpers import normalize
 
 ENVIRONMENT_FEATURES_CONT = 82
 BROUGHT_SIZE = 4

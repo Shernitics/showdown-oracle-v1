@@ -1,22 +1,19 @@
 """
-Feature exctractor for MaskablePPO. Turns the observation dict into one flat vector for the policy and value heads.
+Feature extractor for MaskablePPO. Turns the observation dict into one flat vector for the policy and value heads.
 """
 
 
-from shutil import move
-
 import torch
 import torch.nn as nn
-from poke_env.battle import pokemon
 from stable_baselines3.common.torch_layers import BaseFeaturesExtractor
 
-from encode.state import TEAM_SIZE, MOVE_SLOTS
-from encode.pokemon import POKEMON_FEATURES_CONT
-from encode.moves import MOVE_FEATURES_CONT
-from encode.battle import ENVIRONMENT_FEATURES_CONT
-from encode.vocab import SPECIES_NUM, ITEM_NUM, ABILITY_NUM, MOVE_NUM
+from oracle.encode.state import MOVE_SLOTS
+from oracle.encode.pokemon import POKEMON_FEATURES_CONT
+from oracle.encode.moves import MOVE_FEATURES_CONT
+from oracle.encode.battle import ENVIRONMENT_FEATURES_CONT
+from oracle.encode.vocab import SPECIES_NUM, ITEM_NUM, ABILITY_NUM, MOVE_NUM
+from oracle.env.vgc import SLOTS
 
-SLOTS = TEAM_SIZE * 2
 EMBEDDING_DIM = 16 # length of numbers to categorize
 POKEMON_HIDDEN = 128
 
@@ -54,6 +51,10 @@ class VGCExtractor(BaseFeaturesExtractor):
         ) # can try LeakyReLU()
 
     def forward(self, observations):
+        """
+        :param observations: batched observation dict from VGCEnv.
+        :return: float tensor of shape (batch, 1618).
+        """
 
         species = self.species(observations["species"].squeeze(-1).long())
         ability = self.ability(observations["ability"].squeeze(-1).long())

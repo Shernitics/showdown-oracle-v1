@@ -8,20 +8,19 @@ from gymnasium import spaces
 from poke_env.environment import DoublesEnv
 from poke_env.player import DefaultBattleOrder
 
-from config import VICTORY_VALUE, FAINTED_VALUE, HP_VALUE, STATUS_VALUE
-from encode.battle import ENVIRONMENT_FEATURES_CONT
-from encode.moves import MOVE_FEATURES_CONT
-from encode.pokemon import POKEMON_FEATURES_CONT
-from encode.state import encode_state, TEAM_SIZE, MOVE_SLOTS
-from encode.vocab import SPECIES_NUM, ITEM_NUM, ABILITY_NUM, MOVE_NUM
+from oracle.config import VICTORY_VALUE, FAINTED_VALUE, HP_VALUE, STATUS_VALUE
+from oracle.encode.battle import ENVIRONMENT_FEATURES_CONT, BROUGHT_SIZE
+from oracle.encode.moves import MOVE_FEATURES_CONT
+from oracle.encode.pokemon import POKEMON_FEATURES_CONT
+from oracle.encode.state import encode_state, TEAM_SIZE, MOVE_SLOTS
+from oracle.encode.vocab import SPECIES_NUM, ITEM_NUM, ABILITY_NUM, MOVE_NUM
 
 SLOTS = TEAM_SIZE * 2
-BROUGHT_SIZE = 4
 
 
 class VGCEnv(DoublesEnv):
     """
-    Wraps poke-env's DoubleEnv with our own observation and reward.
+    Wraps poke-env's DoublesEnv with our own observation and reward.
 
     Observation: the dict from encode_state, with pokemon_cat split into species / item / ability. 12 slots (own 0-5, opp 6-11), all continuous features in [0, 1].
 
@@ -55,9 +54,11 @@ class VGCEnv(DoublesEnv):
 
     @staticmethod
     def action_to_order(action, battle, fake=False, strict=True):
+        """
+        Turn an action pair into a battle order. Same as DoublesEnv, except for pass + pass.
+        poke-env rejects pass + pass, but when both slots can only pass it is the one legal choice, and the turn never advances without it.
+        """
 
-        # poke-env rejects pass, pass, but when both slots can only pass it is
-        # the one legal choice and the turn never advances without it
         if not battle.teampreview and action[0] == 0 and action[1] == 0:
             return DefaultBattleOrder()
 
@@ -66,6 +67,13 @@ class VGCEnv(DoublesEnv):
         )
 
     def embed_battle(self, battle):
+        """
+        Encode the battle with encode_state and split pokemon_cat into separate species / item / ability entries.
+
+        :param battle: the current doubles battle from our side.
+        :return: observation dict matching the observation space above.
+        """
+
         state = encode_state(battle)
         cat = state["pokemon_cat"]
         return {

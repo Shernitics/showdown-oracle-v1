@@ -6,10 +6,10 @@ Build the full observation for one turn by combining the Pokémon, move and batt
 import numpy as np
 from poke_env.battle import DoubleBattle
 
-from encode.pokemon import encode_pokemon
-from encode.moves import encode_move
-from encode.battle import encode_battle
-from encode.vocab import FEATURE_VERSION
+from oracle.encode.pokemon import encode_pokemon
+from oracle.encode.moves import encode_move
+from oracle.encode.battle import encode_battle
+from oracle.encode.vocab import FEATURE_VERSION
 
 TEAM_SIZE = 6
 MOVE_SLOTS = 4

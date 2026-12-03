@@ -1,9 +1,7 @@
 """
 Adapter between poke-env's SingleAgentWrapper and MaskablePPO.
-
-Two major roles:
-- Splits observation and action mask, the observation is returned normally whereas the mask is held here.
-- Repairs when a pair of moves, which are individually legal but jointly illegal such as terastallizing together, switching to the same Pokémon or both pass.
+Holds the action mask apart from the observation, and repairs action pairs that are legal alone but illegal together
+(both terastallize, both switch to the same Pokémon, both pass).
 """
 
 
@@ -11,9 +9,14 @@ import gymnasium as gym
 import numpy as np
 from poke_env.environment import DoublesEnv
 
-TERA_OFFSET = 80
+TERA_OFFSET = 80    # move + tera actions (87-106) sit 80 above the plain moves (7-26)
+
 
 class DoubleAgentWrapper(gym.Wrapper):
+    """
+    Returns the observation without the action mask, and keeps the mask for MaskablePPO's action_masks().
+    Counts every repair, so train.py can report how often the policy picks a jointly illegal pair.
+    """
 
     def __init__(self, env):
         super().__init__(env)
@@ -28,11 +31,11 @@ class DoubleAgentWrapper(gym.Wrapper):
     @staticmethod
     def gimmick_tier(action):
         """
-        converts action (int) into gimmick tier.
-        """
+        Convert an action into its gimmick tier. Gen 9 only has tera, so there are 4 tiers.
 
-        # Generation 9 vanilla, hence only tera gimmick
-        # 0 - pass, 1 - switch, 2 - move, 3 - tera
+        :param action: one slot's action, 0-106 (see VGCEnv).
+        :return: 0 - pass, 1 - switch, 2 - move, 3 - tera
+        """
 
         action_to_gimmick = {
             0 : [0],
@@ -49,6 +52,12 @@ class DoubleAgentWrapper(gym.Wrapper):
             raise ValueError("Action out of range")
 
     def _repair(self, actions):
+        """
+        Fix a jointly illegal pair by changing one slot's action. Legal pairs are returned unchanged.
+
+        :param actions: [left, right] actions picked by the policy.
+        :return: [left, right] actions to send to the battle.
+        """
 
         a0, a1 = actions
         g0, g1 = self.gimmick_tier(a0), self.gimmick_tier(a1)
