@@ -1,4 +1,4 @@
-# VGC Oracle
+# Showdown Oracle V1
 
 > A reinforcement learning agent that plays competitive VGC doubles (Gen 9, Reg I) on a local Pokémon Showdown server.
 
@@ -96,3 +96,18 @@ runs/<RUN_NAME>/        model and battle log (not in git)
 
 ## Tech
 Python · PyTorch · Stable-Baselines3 / sb3-contrib · poke-env · Pokémon Showdown
+
+## Credits
+- **Teams:** the 582 teams in `data/teams/` were built by real players and collected by
+  [VGCPastes](https://x.com/VGCPastes). `data/teams/MANIFEST.csv` lists each team's
+  player, event, placement, date and original pokepaste. The pastes were converted to
+  Showdown's export format with nicknames removed. These teams belong to their creators
+  and are not covered by this repository's license.
+- **[Pokémon Showdown](https://github.com/smogon/pokemon-showdown)** (MIT): battle simulator.
+- **[poke-env](https://github.com/hsahovic/poke-env)** (MIT): Python interface to Showdown.
+- **[Stable-Baselines3](https://github.com/DLR-RM/stable-baselines3) / sb3-contrib** (MIT): MaskablePPO.
+
+Pokémon is a trademark of Nintendo, Game Freak and Creatures. This project is not affiliated with them.
+
+## License
+The code is MIT licensed, see [LICENSE.md](LICENSE.md). The team data is not, see Credits.
