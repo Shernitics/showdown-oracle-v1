@@ -8,7 +8,7 @@ Training works and results are below. They come from the training battles.
 ## How it works
 - The agent trains against three scripted bots from poke-env: `RandomPlayer`, `MaxBasePowerPlayer` and `SimpleHeuristicsPlayer`, one worker each.
 - Every turn the battle is encoded into numbers: 12 Pokémon slots (own and opponent), 4 moves per Pokémon and field state like weather and field conditions.
-- A PyTorch network trained with MaskablePPO (sb3-contrib) picks one action per active Pokémon. Illegal actions are masked out, and pairs of actions that are only illegal together (both Pokémon switching to the same teammate, both terastallizing) are fixed in `wrapper.py`.
+- A PyTorch network trained with MaskablePPO (sb3-contrib) picks one action per active Pokémon. Illegal actions are masked out, and pairs of actions that are only illegal together (both Pokémon switching to the same teammate, both terastallizing) are fixed in `oracle/env/actions.py`.
 - Teams come from a pool of 582 Regulation I teams, so the agent can't just learn one matchup.
 
 ## Results
@@ -26,7 +26,7 @@ Beating `RandomPlayer` mostly shows the agent works. `SimpleHeuristicsPlayer` is
 ## Limitations
 - The agent is tested against the same three bots it trains against, and on the same team pool.
 - Scripted bots are not human players. These numbers say nothing about ladder play.
-- Reward weights in `src/config.py` were picked by hand, not tuned.
+- Reward weights in `oracle/config.py` were picked by hand, not tuned.
 - The two active Pokémon pick their actions independently, so the agent can't coordinate them well.
 - Windows only (`run.py` uses `taskkill`).
 
@@ -41,15 +41,18 @@ Needs Python 3.12 and Node.js.
    npm install
    cp config/config-example.js config/config.js
    ```
-2. Set `SHOWDOWN_DIR` in `src/config.py` to the full path of that folder.
+2. Set the `SHOWDOWN_DIR` environment variable to the full path of that folder, then open a new terminal:
+   ```
+   setx SHOWDOWN_DIR "C:\path\to\pokemon-showdown"
+   ```
 3. Install Python packages (GPU users: install torch first, see `requirements.txt`):
    ```
    pip install -r requirements.txt
    ```
 
 ## Training
-Settings are in `src/config.py`. Before a new run, set:
-- `RUN_NAME`: the model and logs are saved to `src/model/<RUN_NAME>/` and `src/logs/<RUN_NAME>/`.
+Settings are in `oracle/config.py`. Before a new run, set:
+- `RUN_NAME`: the model and battle log are saved to `runs/<RUN_NAME>/`.
   A new name starts from scratch, and an existing name continues that run.
 - `TARGET_TIMESTEPS`: training stops at this many steps. `None` trains forever.
 
@@ -57,23 +60,38 @@ Then run:
 ```
 python run.py
 ```
-This starts the Showdown server and runs `src/train.py` in slices of `TOTAL_TIMESTEPS` steps, restarting the server every 8 slices, until the target is reached.
+This starts the Showdown server and runs `oracle/train/train.py` in slices of `TOTAL_TIMESTEPS` steps, restarting the server every 8 slices, until the target is reached.
 
-Battle results go to `src/logs/<RUN_NAME>/battles.csv`. Split win rates by opponent instead of using the overall average.
+Battle results go to `runs/<RUN_NAME>/battles.csv`. Split win rates by opponent instead of using the overall average.
 
 ## Project layout
+The code follows the pipeline: **encode → env → network → train**.
 ```
-run.py              runs training in slices and restarts the server
-src/
-    config.py       showdown path, reward weights and training settings
-    train.py        MaskablePPO training
-    env.py          gym environment: observation, action space, reward
-    wrapper.py      splits out the action mask, fixes jointly illegal actions
-    extractor.py    network that turns the observation into features
-    teambuilder.py  team pool
-    metrics.py      per-battle logging and stall detection
-    encode/         battle state -> numbers (pokemon, moves, battle, state)
-    teams/          582 team pastes
+run.py                  runs training in slices and restarts the server
+oracle/
+    config.py           showdown path, reward weights and training settings
+    encode/             battle state -> numbers
+        pokemon.py      one Pokémon
+        moves.py        one move
+        battle.py       field and side state
+        state.py        the full observation for one turn
+        vocab.py        ids and caps shared by the encoders
+        helpers.py      normalize
+    env/                the game as a gym environment
+        vgc.py          observation space, actions -> orders, reward
+        actions.py      splits out the action mask, repairs jointly illegal actions
+        targets.py      fix for poke-env move targeting
+        teams.py        team pool
+    network/
+        extractor.py    observation -> features for the policy
+    train/
+        train.py        MaskablePPO training
+        checkpoint.py   periodic saves
+        stats.py        per-battle stats and hang detection
+        logger.py       writes battles.csv
+        helpers.py      log file utilities
+data/teams/             582 team pastes + MANIFEST.csv
+runs/<RUN_NAME>/        model and battle log (not in git)
 ```
 
 ## Tech
